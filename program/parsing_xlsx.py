@@ -1,5 +1,34 @@
 from openpyxl import load_workbook
+import re
+import unicodedata
 from classes import *
+
+MONTHS = {
+    'styczen', 'luty', 'marzec', 'kwiecien', 'maj', 'czerwiec',
+    'lipiec', 'sierpien', 'wrzesien', 'pazdziernik', 'listopad', 'grudzien',
+}
+
+
+def find_month(path):
+    workbook = load_workbook(path, read_only=True, data_only=True)
+    try:
+        found = {}
+        for row in workbook.active.iter_rows(values_only=True):
+            for value in row:
+                if not isinstance(value, str):
+                    continue
+                for word in re.findall(r'[^\W\d_]+', value.lower(), flags=re.UNICODE):
+                    normalized = ''.join(char for char in unicodedata.normalize('NFKD', word)
+                                         if not unicodedata.combining(char))
+                    if normalized in MONTHS:
+                        found.setdefault(normalized, word)
+        if not found:
+            raise ValueError('Nie znaleziono nazwy miesiąca w arkuszu grafiku')
+        if len(found) > 1:
+            raise ValueError('W arkuszu znaleziono kilka nazw miesięcy: ' + ', '.join(found.values()))
+        return next(iter(found.values()))
+    finally:
+        workbook.close()
 
 def load_schedule(path):
     workbook = load_workbook(path, read_only=True, data_only=True)
