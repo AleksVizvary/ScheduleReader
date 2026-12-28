@@ -22,7 +22,9 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-The repository contains placeholder employee data. To use it with a real schedule, add your own names and `.xlsx` file locally.
+Employee names are read from the schedule's `Name` sections, ending at `Total Paid`. Provide a local `.xlsx` schedule in that format.
+
+Place the schedule in the project folder or `DataHolder`. If there is one `.xlsx` file, it is selected automatically. If there are several, choose one from the terminal list. The generated filename uses the Polish month name found in the active worksheet, in lowercase.
 
 ## status
 
