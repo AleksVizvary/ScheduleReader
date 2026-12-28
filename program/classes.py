@@ -34,7 +34,7 @@ class Cell:
     # After finding out cells is in time format, it's being checked on what employee does this cell refers to:
     def what_employee(self, employee_list, row):
         for employee in employee_list:
-            if employee in row.values:
+            if employee in row:
                 return employee
         return None
 

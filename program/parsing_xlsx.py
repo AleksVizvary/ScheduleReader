@@ -1,20 +1,41 @@
-import pandas as pd
+from openpyxl import load_workbook
 from classes import *
 
+def load_schedule(path):
+    workbook = load_workbook(path, read_only=True, data_only=True)
+    try:
+        # Match the previous Excel reader, which used the first row as headers.
+        return list(workbook.active.iter_rows(min_row=2, values_only=True))
+    finally:
+        workbook.close()
 
-pd.set_option('display.max_columns', 500)
-pd.set_option('display.max_rows', 500)
+
+def find_employees(schedule_xslx):
+    employees = []
+    in_employee_block = False
+    for row in schedule_xslx:
+        value = row[0] if row else None
+        if not isinstance(value, str):
+            continue
+        name = value.strip()
+        if name.casefold() == 'name':
+            in_employee_block = True
+        elif name.casefold() == 'total paid':
+            in_employee_block = False
+        elif in_employee_block and name and name not in employees:
+            employees.append(name)
+    return employees
 
 # We're walking columns and checking cells:
 # When cell's a date we start adding data to day dict;
 # After we found another date-cell, we're creating a new day dict;
-def parse_pandas_to_dict(schedule_xslx, employee_list):
+def parse_schedule_to_dict(schedule_xslx, employee_list):
     schedule_list = {}
     present_day = 0
 
-    for col in schedule_xslx.columns:
-        for idx, row in schedule_xslx.iterrows():
-            cell = Cell(schedule_xslx.loc[idx, col])
+    for column in zip(*schedule_xslx):
+        for value, row in zip(column, schedule_xslx):
+            cell = Cell(value)
             employee = cell.what_employee(employee_list, row)
             if cell.is_time():
                 schedule_list[present_day][employee] = cell.get_time()
