@@ -6,7 +6,7 @@ The program reads an `.xlsx` work schedule, finds shifts for a selected person a
 
 ## what it does
 
-- reads Excel schedules with pandas
+- reads Excel schedules with openpyxl
 - finds shifts for selected employees
 - creates calendar events with `icalendar`
 - exports a ready `.ics` file
