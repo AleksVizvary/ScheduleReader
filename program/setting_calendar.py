@@ -11,8 +11,10 @@ def is_there_boss(my_shift, people_on_shift, boss_name):
 # We're extracting info about:
 # 1. Client's shift --> my_shift
 # 2. How's the others day looks like --> description
-def create_description(day, client, boss_name):
+def create_description(day, client, boss_name, highlight_text='ZMIANA Z G', nicknames=None,
+                       selected_people=None, date=None):
     description = ''
+    nicknames = nicknames or {}
 
     my_shift = []
     those_working = []
@@ -37,16 +39,42 @@ def create_description(day, client, boss_name):
             elif isinstance(hours, str) and name != client:
                 those_having_day_off.append([name, hours])
 
-    is_boss_present = is_there_boss(my_shift, those_working, boss_name)
+    is_boss_present = selected_people is None and is_there_boss(my_shift, those_working, boss_name)
+    highlighted = []
+    if selected_people is not None:
+        if date is None:
+            raise ValueError('Data jest wymagana do wyróżnienia osób')
+        for name, hours in those_working:
+            if name not in selected_people:
+                continue
+            start = max(my_shift[0], hours[0])
+            end = min(my_shift[1], hours[1])
+            if start >= end:
+                continue
+            label = nicknames.get(name) or name
+            starts = {my_shift[0], hours[0]}
+            opening = starts <= {datetime.time(8), datetime.time(9)} and datetime.time(8) in starts
+            closing_hour = datetime.time(21 if date.weekday() == 6 else 22)
+            closing = my_shift[1] == closing_hour and hours[1] == closing_hour
+            if opening:
+                highlighted.append(f'OTWARCIE Z {label}')
+            if closing:
+                highlighted.append(f'ZAMKNIĘCIE Z {label}')
+            if not opening and not closing:
+                minutes = (datetime.datetime.combine(date, end) - datetime.datetime.combine(date, start)).seconds // 60
+                duration = f'{minutes // 60}h' if minutes % 60 == 0 else f'{minutes // 60}h {minutes % 60}min'
+                highlighted.append(f'{duration} z {label}')
     # We're sorting the shift of those whose present in work that day;
     those_working.sort(key=lambda x: x[1])
     # And we're changing a shift ifno (hours) format: (datetime, datetime) --> "start-end"
-    those_working = [f"{shift[0]}: {shift[1][0].hour}-{shift[1][1].hour}" for shift in those_working]
-    those_having_day_off = [f"{shift[0]}: {shift[1]}" for shift in those_having_day_off]
+    those_working = [f"{nicknames.get(shift[0]) or shift[0]}: {shift[1][0].hour}-{shift[1][1].hour}" for shift in those_working]
+    those_having_day_off = [f"{nicknames.get(shift[0]) or shift[0]}: {shift[1]}" for shift in those_having_day_off]
 
     # We're creating a simple string, with all info about the days shift
     if is_boss_present:
-        description = '\tZMIANA Z G\n'
+        description = '\t' + highlight_text.replace('{osoba}', nicknames.get(boss_name) or boss_name) + '\n'
+    if highlighted:
+        description += ''.join(f'{line}\n' for line in highlighted)
     description += ''.join([f"{shift}\n" for shift in those_working])
     description += ''.join([f"{shift}\n" for shift in those_having_day_off])
     return  my_shift, description
@@ -61,13 +89,15 @@ def add_event(start, end, event_name, description, adress):
     event['location'] = vText(adress)
     return event
 
-def add_days_to_cal(dates_dict, boss_name, client, adress, event_name):
+def add_days_to_cal(dates_dict, boss_name, client, adress, event_name, highlight_text='ZMIANA Z G', nicknames=None,
+                    selected_people=None):
     cal = Calendar()
     cal.add('prodid', '-//My calendar product//example.com//')
     cal.add('version', '2.0')
     for date, record in dates_dict.items():
 
-            my_shift, description = create_description(record, client, boss_name)
+            my_shift, description = create_description(record, client, boss_name, highlight_text, nicknames,
+                                                       selected_people, date)
             if my_shift is not None:
                 start = datetime.datetime(date.year, date.month, date.day, my_shift[0].hour, my_shift[0].minute)
                 end = datetime.datetime(date.year, date.month, date.day, my_shift[1].hour, my_shift[1].minute)
