@@ -1,37 +1,31 @@
-from parsing_xlsx import *
-from setting_calendar import *
-from saving_file import *
 from pathlib import Path
-# from open_file import *
 
-event_name = "Praca"
-adress = "Kraków, Polska"
+from main import ROOT, main
+from parsing_xlsx import find_employees, load_schedule
+from schedule_file import select_schedule_file
 
-ROOT = Path(__file__).resolve().parent.parent
 
-def main(i, path=None, boss_name=None, highlight_text='ZMIANA Z G', nicknames=None, selected_people=None):
-    miesiac = 'czerwiec'
-    file_name = f"grafik_{miesiac}.xlsx"
-    file_path = "DataHolder/" + file_name
-    if not path:
-        path = ROOT / file_path
+def run_all(path=None):
+    if path is None:
+        try:
+            path = select_schedule_file(ROOT)
+        except (FileNotFoundError, ValueError) as error:
+            print(error)
+            return False
 
-    if not Path(path).exists():
-        print(f"Brak pliku grafiku: {path}")
+    path = Path(path)
+    if not path.exists():
+        print(f'Brak pliku grafiku: {path}')
         return False
 
-    schedule_xslx = load_schedule(path)
-    employee_list = find_employees(schedule_xslx)
-    if not employee_list:
+    employees = find_employees(load_schedule(path))
+    if not employees:
         raise ValueError('Nie znaleziono pracowników w grafiku')
-    client = employee_list[i]
-    schedule_list = parse_schedule_to_dict(schedule_xslx, employee_list)
-
-    cal = add_days_to_cal(schedule_list, boss_name, client, adress, event_name, highlight_text, nicknames, selected_people)
-    save_file(cal, client, miesiac)
+    for index in range(len(employees)):
+        if not main(index, path):
+            return False
     return True
 
-if __name__ == "__main__":
-    for i in range(7):
-        if not main(i):
-            break
+
+if __name__ == '__main__':
+    run_all()
