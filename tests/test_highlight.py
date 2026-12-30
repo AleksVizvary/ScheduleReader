@@ -32,13 +32,30 @@ class HighlightTests(unittest.TestCase):
         _, description = create_description(self.day, 'Aleks', 'Ola', 'Wyróżniona osoba')
         self.assertNotIn('Wyróżniona osoba', description)
 
-    def test_nicknames_apply_to_description_and_highlight(self):
+    def test_nicknames_apply_only_to_highlight(self):
         _, description = create_description(
             self.day, 'Aleks', 'Gosia', 'Zmiana z {osoba}', {'Gosia': 'G', 'Ola': 'O'},
         )
         self.assertIn('Zmiana z G\n', description)
-        self.assertIn('G: 9-15', description)
-        self.assertIn('O: wolne', description)
+        self.assertIn('Gosia: 9-15', description)
+        self.assertIn('Ola: wolne', description)
+        self.assertNotIn('\nG: ', description)
+        self.assertNotIn('\nO: ', description)
+
+    def test_first_names_and_nicknames_are_used_in_their_respective_lines(self):
+        day = {'Ala Nowak': [time(8), time(16)], 'Gosia Kowalska': [time(9), time(17)],
+               'Ola Lis': [time(12), time(18)], 'Jan Kowal': 'wolne'}
+        _, description = create_description(day, 'Ala Nowak', None,
+                                            nicknames={'Gosia Kowalska': 'G', 'Ola Lis': 'O', 'Jan Kowal': 'J'},
+                                            selected_people=['Gosia Kowalska', 'Ola Lis', 'Jan Kowal'],
+                                            date=datetime(2027, 1, 2))
+        self.assertEqual(description, 'OTWARCIE Z G\n4h z O\nGosia: 9-17\nOla: 12-18\nJan: wolne\n')
+
+    def test_highlight_without_nickname_uses_first_name(self):
+        day = {'Ala Nowak': [time(8), time(16)], 'Gosia Kowalska': [time(9), time(17)]}
+        _, description = create_description(day, 'Ala Nowak', None,
+                                            selected_people=['Gosia Kowalska'], date=datetime(2027, 1, 2))
+        self.assertEqual(description, 'OTWARCIE Z Gosia\nGosia: 9-17\n')
 
     def test_selected_person_has_day_off(self):
         self.assertEqual(create_description(self.day, 'Ola', 'Gosia', 'Tekst'), (None, None))

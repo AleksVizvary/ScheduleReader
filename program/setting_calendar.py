@@ -1,5 +1,9 @@
 from icalendar import Calendar, Event, vText
 import datetime
+
+def first_name(name):
+    return name.split(maxsplit=1)[0] if name.strip() else name
+
 def is_there_boss(my_shift, people_on_shift, boss_name):
     for shift in people_on_shift:
 
@@ -51,7 +55,7 @@ def create_description(day, client, boss_name, highlight_text='ZMIANA Z G', nick
             end = min(my_shift[1], hours[1])
             if start >= end:
                 continue
-            label = nicknames.get(name) or name
+            label = nicknames.get(name) or first_name(name)
             starts = {my_shift[0], hours[0]}
             opening = starts <= {datetime.time(8), datetime.time(9)} and datetime.time(8) in starts
             closing_hour = datetime.time(21 if date.weekday() == 6 else 22)
@@ -67,12 +71,12 @@ def create_description(day, client, boss_name, highlight_text='ZMIANA Z G', nick
     # We're sorting the shift of those whose present in work that day;
     those_working.sort(key=lambda x: x[1])
     # And we're changing a shift ifno (hours) format: (datetime, datetime) --> "start-end"
-    those_working = [f"{nicknames.get(shift[0]) or shift[0]}: {shift[1][0].hour}-{shift[1][1].hour}" for shift in those_working]
-    those_having_day_off = [f"{nicknames.get(shift[0]) or shift[0]}: {shift[1]}" for shift in those_having_day_off]
+    those_working = [f"{first_name(shift[0])}: {shift[1][0].hour}-{shift[1][1].hour}" for shift in those_working]
+    those_having_day_off = [f"{first_name(shift[0])}: {shift[1]}" for shift in those_having_day_off]
 
     # We're creating a simple string, with all info about the days shift
     if is_boss_present:
-        description = '\t' + highlight_text.replace('{osoba}', nicknames.get(boss_name) or boss_name) + '\n'
+        description = '\t' + highlight_text.replace('{osoba}', nicknames.get(boss_name) or first_name(boss_name)) + '\n'
     if highlighted:
         description += ''.join(f'{line}\n' for line in highlighted)
     description += ''.join([f"{shift}\n" for shift in those_working])
@@ -106,3 +110,4 @@ def add_days_to_cal(dates_dict, boss_name, client, adress, event_name, highlight
                 cal.add_component(event)
 
     return cal
+
